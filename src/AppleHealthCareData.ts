@@ -83,36 +83,41 @@ export class AppleHealthCareData {
       });
 
       parser.on('opentag', (node: SaxNode) => {
+        let key: string | null = null;
         if (node.name === 'Record' && node.attributes.type) {
           const match = node.attributes.type.match(/^HK.*TypeIdentifier(.+)$/);
           if (match && match[1]) {
             match[1] = match[1].replace(/^Apple/, '');
           }
           if (!match || match.length === 0) return;
+          key = match[1];
+        } else if (node.name === 'Workout') {
+          key = 'Workout';
+        } else {
+          return;
+        }
 
-          const key = match[1];
-          this.currentKey = key;
-          this.currentRecord = {};
+        this.currentKey = key;
+        this.currentRecord = {};
 
-          if (!this.results[key]) {
-            this.results[key] = { header: [], records: [] };
-            const attribKeys = Object.keys(node.attributes);
-            for (const k of attribKeys) {
-              if (k !== 'type') {
-                this.results[key].header.push({ id: k, title: k });
-              }
+        if (!this.results[key]) {
+          this.results[key] = { header: [], records: [] };
+          const attribKeys = Object.keys(node.attributes);
+          for (const k of attribKeys) {
+            if (k !== 'type') {
+              this.results[key].header.push({ id: k, title: k });
             }
-            this.initializeCsvWriter(key, this.results[key].header);
           }
+          this.initializeCsvWriter(key, this.results[key].header);
+        }
 
-          for (const h of this.results[key].header) {
-            this.currentRecord[h.id] = node.attributes[h.id];
-          }
+        for (const h of this.results[key].header) {
+          this.currentRecord[h.id] = node.attributes[h.id];
         }
       });
 
       parser.on('closetag', (nodeName: string) => {
-        if (nodeName === 'Record' && this.currentRecord && this.currentKey) {
+        if ((nodeName === 'Record' || nodeName === 'Workout') && this.currentRecord && this.currentKey) {
           const key = this.currentKey;
           this.results[key].records.push(this.currentRecord);
           this.currentRecord = null;

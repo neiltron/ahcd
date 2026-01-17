@@ -17,6 +17,7 @@ This is a fork of the original [ahcd](https://github.com/freddiefujiwara/ahcd) p
 - Efficient streaming XML parsing for large health data exports
 - Memory-efficient processing with batch writing
 - Support for all Apple Health data types
+- Exports workout data to `Workout.csv`
 - Progress reporting during processing
 - Error handling for malformed XML
 - TypeScript support for developers

@@ -169,4 +169,5 @@
   <Record type="HKQuantityTypeIdentifierBloodPressureDiastolic" sourceName="ShinzoAdvisor" sourceVersion="126" unit="mmHg" creationDate="2020-08-02 19:12:44 +0900" startDate="2020-08-02 19:12:21 +0900" endDate="2020-08-02 19:12:21 +0900" value="74"/>
   <Record type="HKQuantityTypeIdentifierBloodPressureSystolic" sourceName="ShinzoAdvisor" sourceVersion="126" unit="mmHg" creationDate="2020-08-02 19:12:44 +0900" startDate="2020-08-02 19:12:21 +0900" endDate="2020-08-02 19:12:21 +0900" value="125"/>
  </Correlation>
+ <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30" durationUnit="min" totalDistance="5" totalDistanceUnit="km" totalEnergyBurned="300" totalEnergyBurnedUnit="kcal" sourceName="WorkoutApp" sourceVersion="1" creationDate="2020-08-02 19:12:44 +0900" startDate="2020-08-02 18:00:00 +0900" endDate="2020-08-02 18:30:00 +0900"/>
 </HealthData>

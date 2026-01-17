@@ -30,6 +30,7 @@ describe('AppleHealthCareData', () => {
     expect(keys).toContain('BodyMassIndex');
     expect(keys).toContain('BloodPressureSystolic');
     expect(keys).toContain('BloodPressureDiastolic');
+    expect(keys).toContain('Workout');
 
     // Test CSV generation
     ahcd.writeCsvs();
@@ -37,6 +38,7 @@ describe('AppleHealthCareData', () => {
     expect(ahcd.csv('BodyMassIndex')).not.toBeUndefined();
     expect(ahcd.csv('BloodPressureSystolic')).not.toBeUndefined();
     expect(ahcd.csv('BloodPressureDiastolic')).not.toBeUndefined();
+    expect(ahcd.csv('Workout')).not.toBeUndefined();
   });
 
   it('parseXml() can handle streaming data in chunks', async () => {
@@ -73,6 +75,7 @@ describe('AppleHealthCareData', () => {
     expect(keys).toContain('BodyMassIndex');
     expect(keys).toContain('BloodPressureSystolic');
     expect(keys).toContain('BloodPressureDiastolic');
+    expect(keys).toContain('Workout');
   });
 
   it('parseXml() can handle streaming errors', async () => {
@@ -100,6 +103,7 @@ describe('AppleHealthCareData', () => {
       BodyMassIndex: 3,
       BloodPressureSystolic: 8,
       BloodPressureDiastolic: 2,
+      Workout: 2,
     } as const;
 
     for (const k of Object.keys(expected)) {
@@ -128,6 +132,6 @@ describe('AppleHealthCareData', () => {
 
     expect(ahcd.keys).toBeInstanceOf(Function);
     expect(ahcd.keys()).toBeInstanceOf(Array);
-    expect(ahcd.keys().length).toEqual(4);
+    expect(ahcd.keys().length).toEqual(5);
   });
 });
