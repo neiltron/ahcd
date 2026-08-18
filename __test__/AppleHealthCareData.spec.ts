@@ -135,3 +135,98 @@ describe('AppleHealthCareData', () => {
     expect(ahcd.keys().length).toEqual(5);
   });
 });
+
+describe('AppleHealthCareData fixes', () => {
+  const outDir = '__test__/export-fixes';
+  let ahcd: AppleHealthCareData;
+
+  beforeEach(() => {
+    ahcd = new AppleHealthCareData(outDir);
+  });
+
+  afterAll(() => {
+    rmSync(outDir, { recursive: true, force: true });
+  });
+
+  function streamOf(xml: string): Readable {
+    return Readable.from([xml]);
+  }
+
+  it('parseXml() resolves on a document with zero records', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+ <ExportDate value="2026-01-19 09:00:00 -0500"/>
+</HealthData>`;
+
+    await expect(ahcd.parseXml(streamOf(xml))).resolves.toBeUndefined();
+    expect(ahcd.keys()).toEqual([]);
+  });
+
+  it('parseXml() backfills workout totals from WorkoutStatistics (iOS 16+ exports)', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+ <Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="14.87" durationUnit="min" sourceName="Watch" sourceVersion="26.2" creationDate="2026-01-10 11:27:22 -0500" startDate="2026-01-10 11:12:26 -0500" endDate="2026-01-10 11:27:18 -0500">
+  <MetadataEntry key="HKIndoorWorkout" value="0"/>
+  <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" startDate="2026-01-10 11:12:26 -0500" endDate="2026-01-10 11:27:18 -0500" sum="0.536602" unit="mi"/>
+  <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned" startDate="2026-01-10 11:12:26 -0500" endDate="2026-01-10 11:27:18 -0500" sum="56.1244" unit="Cal"/>
+  <WorkoutStatistics type="HKQuantityTypeIdentifierHeartRate" startDate="2026-01-10 11:12:26 -0500" endDate="2026-01-10 11:27:18 -0500" average="109.484" minimum="100" maximum="117" unit="count/min"/>
+ </Workout>
+</HealthData>`;
+
+    await ahcd.parseXml(streamOf(xml));
+    ahcd.writeCsvs();
+
+    const workoutCsv = ahcd.csv('Workout');
+    const [header, row] = workoutCsv.trim().split('\n');
+    const columns = header.split(',');
+    const values = row.split(',');
+    const get = (name: string) => values[columns.indexOf(name)];
+
+    expect(get('totalDistance')).toEqual('0.536602');
+    expect(get('totalDistanceUnit')).toEqual('mi');
+    expect(get('totalEnergyBurned')).toEqual('56.1244');
+    expect(get('totalEnergyBurnedUnit')).toEqual('Cal');
+
+    // Every statistic is preserved verbatim in its own file.
+    const statsCsv = ahcd.csv('WorkoutStatistics');
+    const statLines = statsCsv.trim().split('\n');
+    expect(statLines.length).toEqual(4);
+    expect(statLines[1]).toContain('HKQuantityTypeIdentifierDistanceWalkingRunning');
+    expect(statLines[3]).toContain('109.484');
+  });
+
+  it('parseXml() keeps attribute-carried workout totals over statistics', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+ <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30" durationUnit="min" totalDistance="5" totalDistanceUnit="km" totalEnergyBurned="300" totalEnergyBurnedUnit="kcal" sourceName="App" sourceVersion="1" creationDate="2020-08-02 19:12:44 +0900" startDate="2020-08-02 18:00:00 +0900" endDate="2020-08-02 18:30:00 +0900">
+  <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" startDate="2020-08-02 18:00:00 +0900" endDate="2020-08-02 18:30:00 +0900" sum="4.9" unit="km"/>
+ </Workout>
+</HealthData>`;
+
+    await ahcd.parseXml(streamOf(xml));
+    ahcd.writeCsvs();
+
+    const [header, row] = ahcd.csv('Workout').trim().split('\n');
+    const columns = header.split(',');
+    const values = row.split(',');
+    expect(values[columns.indexOf('totalDistance')]).toEqual('5');
+    expect(values[columns.indexOf('totalDistanceUnit')]).toEqual('km');
+  });
+
+  it('parseXml() keeps columns the first record of a type does not carry', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="SleepApp" sourceVersion="1" creationDate="2015-09-27 00:28:44 -0500" startDate="2015-09-27 00:18:43 -0500" endDate="2015-09-27 00:28:44 -0500" value="HKCategoryValueSleepAnalysisInBed"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" sourceVersion="26.2" device="Watch7-11" creationDate="2026-01-10 07:00:00 -0500" startDate="2026-01-10 00:00:00 -0500" endDate="2026-01-10 07:00:00 -0500" value="HKCategoryValueSleepAnalysisAsleepCore"/>
+</HealthData>`;
+
+    await ahcd.parseXml(streamOf(xml));
+    ahcd.writeCsvs();
+
+    const lines = ahcd.csv('SleepAnalysis').trim().split('\n');
+    const columns = lines[0].split(',');
+    expect(columns).toContain('device');
+    const second = lines[2].split(',');
+    expect(second[columns.indexOf('device')]).toEqual('Watch7-11');
+  });
+});
