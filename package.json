@@ -1,6 +1,6 @@
 {
-  "name": "@imlunahey/ahcd",
-  "version": "1.0.3",
+  "name": "@neiltron/ahcd",
+  "version": "1.0.0",
   "description": "Apple Health Care Data convert xml to csv",
   "main": "dist/AppleHealthCareData.js",
   "types": "dist/AppleHealthCareData.d.ts",
@@ -9,12 +9,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/imlunahey/ahcd.git"
+    "url": "git+https://github.com/neiltron/ahcd.git"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
     "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build",
+    "test:package": "node scripts/test-package.mjs"
   },
   "keywords": [
     "Apple",
@@ -28,9 +30,15 @@
   },
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/imlunahey/ahcd/issues"
+    "url": "https://github.com/neiltron/ahcd/issues"
   },
-  "homepage": "https://github.com/imlunahey/ahcd#readme",
+  "homepage": "https://github.com/neiltron/ahcd#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "dist",
     "README.md",
